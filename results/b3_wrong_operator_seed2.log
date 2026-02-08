@@ -1,0 +1,10 @@
+Gen 00 | best_fit=3 pos_passed=3 pos_failed=0 neg_passed=0 neg_failed=1
+Gen 01 | best_fit=3 pos_passed=3 pos_failed=0 neg_passed=0 neg_failed=1
+Gen 02 | best_fit=3 pos_passed=3 pos_failed=0 neg_passed=0 neg_failed=1
+Gen 03 | best_fit=3 pos_passed=3 pos_failed=0 neg_passed=0 neg_failed=1
+Gen 04 | best_fit=3 pos_passed=3 pos_failed=0 neg_passed=0 neg_failed=1
+Gen 05 | best_fit=13 pos_passed=3 pos_failed=0 neg_passed=1 neg_failed=0
+
+✅ Repaired! Candidate written to: benchmarks/b3_wrong_operator/repaired.py
+Fitness: 13
+PosT: passed= 3 failed= 0 | NegT: passed= 1 failed= 0
