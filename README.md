@@ -20,6 +20,12 @@ This tool repairs single-file Python programs using:
 - Line-based mutation operators
 - Fitness-guided test-based validation
 
+## Limits
+
+The repair loop writes a candidate over `buggy.py` and runs that benchmark's pytest files. Only point it at a directory you trust: the tests execute with your user account.
+
+Before that run, `buggy.py`, `test_pos.py`, and `test_neg.py` have to be real files inside the directory. A repair also needs `fault_localization.json` the same way. A link that points outside the directory is rejected. A candidate larger than one million characters is rejected. `pop_size` and `generations` must be from 1 to 200. Each pytest suite is stopped after 30 seconds.
+
 ## Requirements
 
 - Python 3.11+
