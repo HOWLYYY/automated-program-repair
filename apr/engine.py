@@ -1,8 +1,7 @@
 import random
-from pathlib import Path
 
 from apr.represent import Candidate
-from apr.test_runner import run_pytest
+from apr.test_runner import open_benchmark, run_pytest
 from apr.fault_localization import load_weights, weighted_line_choice
 from apr.mutate import mutate
 
@@ -43,8 +42,16 @@ def crossover(rng, p1: Candidate, p2: Candidate):
 
 
 def run_repair(benchmark_dir: str, pop_size=40, generations=50, seed=0):
+    if not isinstance(pop_size, int) or isinstance(pop_size, bool) or not 1 <= pop_size <= 200:
+        raise ValueError("pop_size must be an integer from 1 to 200")
+    if not isinstance(generations, int) or isinstance(generations, bool) or not 1 <= generations <= 200:
+        raise ValueError("generations must be an integer from 1 to 200")
     rng = random.Random(seed)
-    bdir = Path(benchmark_dir)
+    bdir = open_benchmark(benchmark_dir)
+    benchmark_dir = str(bdir)
+    weights_path = bdir / "fault_localization.json"
+    if not weights_path.is_file() or weights_path.resolve().parent != bdir:
+        raise ValueError("fault_localization.json must be a file inside the benchmark directory")
 
     buggy_path = bdir / "buggy.py"
     buggy_lines = buggy_path.read_text(encoding="utf-8").splitlines(keepends=True)

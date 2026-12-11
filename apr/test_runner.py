@@ -2,6 +2,32 @@ import subprocess
 from pathlib import Path
 from typing import Dict, Tuple
 
+REQUIRED_FILES = ("buggy.py", "test_pos.py", "test_neg.py")
+MAX_CANDIDATE_CHARS = 1_000_000
+PYTEST_TIMEOUT_SECONDS = 30
+
+
+def open_benchmark(benchmark_dir: str) -> Path:
+    """Resolve a benchmark and refuse files that point outside it."""
+    bdir = Path(benchmark_dir).expanduser().resolve()
+    if not bdir.is_dir():
+        raise ValueError(f"benchmark directory not found: {bdir}")
+    for name in REQUIRED_FILES:
+        path = bdir / name
+        if not path.is_file():
+            raise ValueError(f"{bdir} has no {name}")
+        if path.resolve().parent != bdir:
+            raise ValueError(f"{name} must not be a link outside the benchmark directory")
+    return bdir
+
+
+def _text(value) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, bytes):
+        return value.decode("utf-8", "replace")
+    return value
+
 
 def _run_one_suite(bdir: Path, test_file: str) -> Tuple[bool, int, int, str]:
     """
@@ -10,12 +36,17 @@ def _run_one_suite(bdir: Path, test_file: str) -> Tuple[bool, int, int, str]:
 
     ok == True means pytest exit code was 0 (all tests in that file passed).
     """
-    proc = subprocess.run(
-        ["pytest", "-q", "--import-mode=prepend", test_file],
-        cwd=str(bdir),
-        capture_output=True,
-        text=True,
-    )
+    try:
+        proc = subprocess.run(
+            ["pytest", "-q", "--import-mode=prepend", test_file],
+            cwd=str(bdir),
+            capture_output=True,
+            text=True,
+            timeout=PYTEST_TIMEOUT_SECONDS,
+        )
+    except subprocess.TimeoutExpired as exc:
+        out = _text(exc.stdout) + "\n" + _text(exc.stderr)
+        return False, 0, 999, out
 
     out = (proc.stdout or "") + "\n" + (proc.stderr or "")
 
@@ -51,7 +82,9 @@ def run_pytest(benchmark_dir: str, candidate_source: str) -> Dict:
     """
     Runs tests against 'candidate_source' by temporarily replacing buggy.py.
     """
-    bdir = Path(benchmark_dir)
+    if len(candidate_source) > MAX_CANDIDATE_CHARS:
+        raise ValueError(f"candidate is larger than {MAX_CANDIDATE_CHARS} characters")
+    bdir = open_benchmark(benchmark_dir)
 
     buggy_path = bdir / "buggy.py"
     backup_path = bdir / "_buggy_backup.py"
